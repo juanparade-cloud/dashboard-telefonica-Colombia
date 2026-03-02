@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard SpeedyTools – Colombia</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{--bg:#070d1a;--s1:#0f1829;--s2:#162036;--border:#1e3050;--accent:#00d4ff;--accent2:#7c3aed;--green:#22c55e;--red:#f43f5e;--yellow:#f59e0b;--orange:#fb923c;--text:#e2e8f0;--muted:#64748b;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);font-family:'DM Sans',sans-serif;color:var(--text);min-height:100vh;
+  background-image:radial-gradient(ellipse 60% 40% at 10% 10%,rgba(0,212,255,.05) 0%,transparent 60%),
+  radial-gradient(ellipse 50% 60% at 90% 90%,rgba(124,58,237,.06) 0%,transparent 60%);}
+
+/* LAYOUT */
+.app{display:grid;grid-template-columns:1fr;gap:0;min-height:100vh;}
+header{padding:20px 28px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(15,24,41,.8);backdrop-filter:blur(10px);position:sticky;top:0;z-index:100;}
+h1{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.subtitle{font-size:12px;color:var(--muted);margin-top:2px;font-family:'DM Mono',monospace;}
+
+.main{padding:20px 28px;display:flex;flex-direction:column;gap:20px;}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;}
+.kpi{background:var(--s1);border:1px solid var(--border);border-radius:10px;padding:16px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s;}
+.kpi:hover{transform:translateY(-2px);border-color:var(--accent);}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent-c,linear-gradient(90deg,var(--accent),var(--accent2)));}
+.kpi-label{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:6px;}
+.kpi-val{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+
+/* CORTE SELECTOR */
+.corte-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.corte-label{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;margin-right:4px;}
+.corte-btn{background:var(--s1);border:1px solid var(--border);border-radius:6px;color:var(--muted);padding:6px 14px;font-size:12px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .2s;}
+.corte-btn:hover{border-color:var(--accent);color:var(--accent);}
+.corte-btn.active{background:var(--accent);border-color:var(--accent);color:#000;font-weight:700;}
+
+/* CONTENT GRID */
+.content-grid{display:grid;grid-template-columns:380px 1fr;gap:20px;align-items:start;}
+
+/* MAP */
+.map-card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:16px;}
+.card-title{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;}
+#colombiaMap{width:100%;height:auto;}
+#colombiaMap path{transition:fill .3s,filter .2s;cursor:pointer;stroke:#0a1428;stroke-width:0.8;}
+#colombiaMap path:hover{filter:brightness(1.4);}
+
+/* TOOLTIP */
+.tooltip{position:fixed;background:rgba(10,14,26,.95);border:1px solid var(--accent);border-radius:8px;padding:10px 14px;pointer-events:none;font-size:12px;z-index:999;display:none;backdrop-filter:blur(8px);min-width:180px;}
+.tooltip-name{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;margin-bottom:6px;color:var(--accent);}
+.tooltip-row{display:flex;justify-content:space-between;gap:16px;margin-bottom:2px;}
+.tooltip-key{color:var(--muted);}
+.tooltip-val{font-family:'DM Mono',monospace;font-weight:500;}
+
+/* LEGEND */
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);}
+.legend-dot{width:10px;height:10px;border-radius:2px;}
+
+/* RIGHT PANEL */
+.right-panel{display:flex;flex-direction:column;gap:16px;}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:16px;}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;margin-top:0;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{background:var(--s2);padding:9px 12px;text-align:left;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;white-space:nowrap;border-bottom:1px solid var(--border);cursor:pointer;}
+thead th:hover{color:var(--accent);}
+tbody tr{border-bottom:1px solid var(--border);transition:background .15s;cursor:pointer;}
+tbody tr:hover,tbody tr.selected{background:var(--s2);}
+tbody tr.selected td:first-child{border-left:2px solid var(--accent);}
+td{padding:8px 12px;white-space:nowrap;}
+.tag{display:inline-block;padding:1px 7px;border-radius:3px;font-size:10px;font-family:'DM Mono',monospace;}
+
+/* PROGRESS BAR */
+.pbar{height:5px;background:var(--border);border-radius:3px;overflow:hidden;width:80px;}
+.pfill{height:100%;border-radius:3px;transition:width .8s;}
+
+/* EVOLUTION CHART */
+canvas{max-height:200px;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.animate{animation:fadeIn .4s ease both;}
+</style>
+</head>
+<body>
+
+<div class="app">
+<header>
+  <div>
+    <h1>🇨🇴 SpeedyTools Dashboard</h1>
+    <div class="subtitle">Seguimiento por Departamento · 5–6 Enero 2026</div>
+  </div>
+  <div class="corte-bar">
+    <span class="corte-label">CORTE:</span>
+    <button class="corte-btn" onclick="setCo('9am')">9am</button>
+    <button class="corte-btn" onclick="setCo('10am')">10am</button>
+    <button class="corte-btn" onclick="setCo('11am')">11am</button>
+    <button class="corte-btn" onclick="setCo('12pm')">12pm</button>
+    <button class="corte-btn" onclick="setCo('2pm')">2pm</button>
+    <button class="corte-btn" onclick="setCo('3pm')">3pm</button>
+    <button class="corte-btn" onclick="setCo('4pm')">4pm</button>
+    <button class="corte-btn" onclick="setCo('5pm')">5pm</button>
+    <button class="corte-btn" onclick="setCo('6pm')">6pm</button>
+    <button class="corte-btn active" onclick="setCo('Cierre')">Cierre 10pm</button>
+  </div>
+</header>
+
+<div class="main">
+  <!-- KPIs -->
+  <div class="kpis" id="kpiRow"></div>
+
+  <div class="content-grid">
+    <!-- MAP -->
+    <div class="map-card">
+      <div class="card-title">Mapa de Cumplimiento por Departamento</div>
+      <svg id="colombiaMap" viewBox="0 0 400 580" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#1e3a2f"></div> Sin datos</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#7f1d1d"></div> &lt;70%</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#92400e"></div> 70–99%</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#14532d"></div> 100–149%</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#15803d"></div> ≥150%</div>
+      </div>
+      <div style="margin-top:10px;font-size:11px;color:var(--muted)">Haz click en un departamento para ver detalles</div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right-panel">
+      <!-- Evolution Chart -->
+      <div class="card">
+        <div class="card-title" id="chartTitle">Evolución del día — <span id="selDept">Todos</span></div>
+        <canvas id="evoChart"></canvas>
+      </div>
+
+      <!-- Table -->
+      <div class="card" style="padding:0">
+        <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;">
+          <div class="card-title" style="margin:0">Detalle por Departamento</div>
+          <input id="search" type="text" placeholder="Buscar..." oninput="renderTable()" style="margin-left:auto;background:var(--s2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:5px 10px;font-size:12px;outline:none;width:140px;">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sort('dept')">Departamento ↕</th>
+                <th onclick="sort('op')">Operador ↕</th>
+                <th onclick="sort('total')" style="text-align:right">Total ↕</th>
+                <th onclick="sort('comp')" style="text-align:right">Comp ↕</th>
+                <th onclick="sort('susp')" style="text-align:right">Susp ↕</th>
+                <th onclick="sort('pcumpl')" style="text-align:right">% Cumpl ↕</th>
+                <th>Progreso</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="tooltip" id="tooltip">
+  <div class="tooltip-name" id="tt-name"></div>
+  <div class="tooltip-row"><span class="tooltip-key">Total</span><span class="tooltip-val" id="tt-total"></span></div>
+  <div class="tooltip-row"><span class="tooltip-key">Completados</span><span class="tooltip-val" id="tt-comp"></span></div>
+  <div class="tooltip-row"><span class="tooltip-key">Suspendidos</span><span class="tooltip-val" id="tt-susp"></span></div>
+  <div class="tooltip-row"><span class="tooltip-key">% Cumplimiento</span><span class="tooltip-val" id="tt-pct"></span></div>
+</div>
+
+<script>
+// ===== DATA =====
+const ALTAS = {
+  'ANTIOQUIA':97,'ARAUCA':2,'ATLANTICO-INDEFINIDO':10,'ATLANTICO-LITEYCA':52,'ATLANTICO-OPTECOM':32,
+  'BOGOTA D.C-COBRA':100,'BOGOTA D.C-COMFICA':192,'BOLIVAR':30,'BOYACA':8,'CALDAS':14,
+  'CAQUETA':3,'CASANARE':2,'CAUCA':6,'CESAR':11,'CORDOBA':2,
+  'CUNDINAMARCA-COBRA':67,'CUNDINAMARCA-OPEGIN':33,'HUILA':15,'LA GUAJIRA':5,
+  'MAGDALENA':10,'META':34,'NARINO':6,'NORTE DE SANTANDER':7,'QUINDIO':16,
+  'RISARALDA':36,'SANTANDER-OPEGIN':19,'SANTANDER-OPTECOM':47,'SUCRE':4,'TOLIMA':37,'VALLE DEL CAUCA':91
+};
+
+const RAW = {
+  '9am': [
+    {dept:'ANTIOQUIA',op:'INMEL',total:148,comp:5,quie:1,susp:12},
+    {dept:'ARAUCA',op:'OPEGIN',total:3,comp:0,quie:1,susp:0},
+    {dept:'ATLANTICO',op:'INDEFINIDO',total:12,comp:0,quie:0,susp:1},
+    {dept:'ATLANTICO',op:'LITEYCA',total:107,comp:0,quie:0,susp:0},
+    {dept:'ATLANTICO',op:'OPTECOM',total:62,comp:1,quie:0,susp:0},
+    {dept:'BOGOTA D.C',op:'COBRA',total:128,comp:3,quie:1,susp:5},
+    {dept:'BOGOTA D.C',op:'COMFICA',total:251,comp:12,quie:5,susp:10},
+    {dept:'BOLIVAR',op:'LITEYCA',total:65,comp:0,quie:0,susp:0},
+    {dept:'BOYACA',op:'OPEGIN',total:14,comp:0,quie:0,susp:0},
+    {dept:'CALDAS',op:'DOMINION',total:23,comp:0,quie:0,susp:0},
+    {dept:'CASANARE',op:'OPEGIN',total:3,comp:0,quie:0,susp:0},
+    {dept:'CAUCA',op:'COBRA',total:6,comp:1,quie:0,susp:0},
+    {dept:'CESAR',op:'FRANCISCO COLLAVINNI',total:27,comp:0,quie:0,susp:0},
+    {dept:'CORDOBA',op:'LITEYCA',total:12,comp:0,quie:0,susp:0},
+    {dept:'CUNDINAMARCA',op:'COBRA',total:103,comp:4,quie:2,susp:3},
+    {dept:'CUNDINAMARCA',op:'OPEGIN',total:42,comp:1,quie:0,susp:1},
+    {dept:'HUILA',op:'COBRA',total:24,comp:0,quie:0,susp:0},
+    {dept:'LA GUAJIRA',op:'FRANCISCO COLLAVINNI',total:9,comp:0,quie:0,susp:0},
+    {dept:'MAGDALENA',op:'FRANCISCO COLLAVINNI',total:26,comp:0,quie:0,susp:0},
+    {dept:'META',op:'COBRA',total:49,comp:1,quie:0,susp:0},
+    {dept:'NARINO',op:'COBRA',total:5,comp:0,quie:0,susp:0},
+    {dept:'NORTE DE SANTANDER',op:'OPEGIN',total:13,comp:0,quie:0,susp:0},
+    {dept:'QUINDIO',op:'DOMINION',total:23,comp:1,quie:0,susp:0},
+    {dept:'RISARALDA',op:'DOMINION',total:49,comp:0,quie:0,susp:0},
+    {dept:'SANTANDER',op:'OPEGIN',total:33,comp:0,quie:0,susp:0},
+    {dept:'SANTANDER',op:'OPTECOM',total:72,comp:1,quie:0,susp:0},
+    {dept:'SUCRE',op:'LITEYCA',total:9,comp:0,quie:0,susp:0},
+    {dept:'TOLIMA',op:'INCOPSA',total:59,comp:0,quie:0,susp:0},
+    {dept:'VALLE DEL CAUCA',op:'OPTECOM',total:134,comp:2,quie:0,susp:1},
+  ],
+  '10am':[
+    {dept:'ANTIOQUIA',op:'INMEL',total:153,comp:24,quie:2,susp:16},
+    {dept:'ARAUCA',op:'OPEGIN',total:3,comp:0,quie:1,susp:0},
+    {dept:'ATLANTICO',op:'INDEFINIDO',total:12,comp:0,quie:0,susp:1},
+    {dept:'ATLANTICO',op:'LITEYCA',total:106,comp:8,quie:1,susp:2},
+    {dept:'ATLANTICO',op:'OPTECOM',total:60,comp:9,quie:1,susp:0},
+    {dept:'BOGOTA D.C',op:'COBRA',total:130,comp:17,quie:3,susp:10},
+    {dept:'BOGOTA D.C',op:'COMFICA',total:254,comp:36,quie:7,susp:21},
+    {dept:'BOLIVAR',op:'LITEYCA',total:67,comp:2,quie:1,susp:1},
+    {dept:'BOYACA',op:'OPEGIN',total:13,comp:0,quie:0,susp:0},
+    {dept:'CALDAS',op:'DOMINION',total:22,comp:0,quie:0,susp:0},
+    {dept:'CAQUETA',op:'COBRA',total:2,comp:0,quie:0,susp:0},
+    {dept:'CASANARE',op:'OPEGIN',total:3,comp:1,quie:0,susp:0},
+    {dept:'CAUCA',op:'COBRA',total:7,comp:2,quie:0,susp:0},
+    {dept:'CESAR',op:'FRANCISCO COLLAVINNI',total:27,comp:3,quie:0,susp:0},
+    {dept:'CORDOBA',op:'LITEYCA',total:12,comp:0,quie:0,susp:0},
+    {dept:'CUNDINAMARCA',op:'COBRA',total:103,comp:14,quie:3,susp:4},
+    {dept:'CUNDINAMARCA',op:'OPEGIN',total:44,comp:5,quie:1,susp:2},
+    {dept:'HUILA',op:'COBRA',total:24,comp:2,quie:0,susp:0},
+    {dept:'LA GUAJIRA',op:'FRANCISCO COLLAVINNI',total:9,comp:0,quie:0,susp:0},
+    {dept:'MAGDALENA',op:'FRANCISCO COLLAVINNI',total:27,comp:1,quie:0,susp:0},
+    {dept:'META',op:'COBRA',total:48,comp:7,quie:1,susp:0},
+    {dept:'NARINO',op:'COBRA',total:5,comp:0,quie:0,susp:0},
+    {dept:'NORTE DE SANTANDER',op:'OPEGIN',total:15,comp:0,quie:0,susp:0},
+    {dept:'QUINDIO',op:'DOMINION',total:23,comp:2,quie:0,susp:0},
+    {dept:'RISARALDA',op:'DOMINION',total:48,comp:4,quie:0,susp:1},
+    {dept:'SANTANDER',op:'OPEGIN',total:30,comp:6,quie:0,susp:0},
+    {dept:'SANTANDER',op:'OPTECOM',total:79,comp:1,quie:1,susp:0},
+    {dept:'SUCRE',op:'LITEYCA',total:9,comp:0,quie:0,susp:0},
+    {dept:'TOLIMA',op:'INCOPSA',total:57,comp:1,quie:0,susp:0},
+    {dept:'VALLE DEL CAUCA',op:'OPTECOM',total:139,comp:11,quie:1,susp:1},
+  ],
+  '11am':[
+    {dept:'ANTIOQUIA',op:'INMEL',total:158,comp:41,quie:5,susp:15},
+    {dept:'ARAUCA',op:'OPEGIN',total:3,comp:0,quie:1,susp:0},
+    {dept:'ATLANTICO',op:'INDEFINIDO',total:12,comp:1,quie:0,susp:1},
+    {dept:'ATLANTICO',op:'LITEYCA',total:107,comp:15,quie:2,susp:4},
+    {dept:'ATLANTICO',op:'OPTECOM',total:61,comp:13,quie:2,susp:0},
+    {dept:'BOGOTA D.C',op:'COBRA',total:130,comp:22,quie:4,susp:13},
+    {dept:'BOGOTA D.C',op:'COMFICA',total:265,comp:50,quie:10,susp:26},
+    {dept:'BOLIVAR',op:'LITEYCA',total:67,comp:9,quie:2,susp:3},
+    {dept:'BOYACA',op:'OPEGIN',total:13,comp:0,quie:0,susp:1},
+    {dept:'CALDAS',op:'DOMINION',total:23,comp:1,quie:0,susp:1},
+    {dept:'CAQUETA',op:'COBRA',total:2,comp:0,quie:0,susp:0},
+    {dept:'CASANARE',op:'OPEGIN',total:3,comp:1,quie:0,susp:0},
+    {dept:'CAUCA',op:'COBRA',total:7,comp:3,quie:0,susp:0},
+    {dept:'CESAR',op:'FRANCISCO COLLAVINNI',total:27,comp:4,quie:1,susp:0},
+    {dept:'CORDOBA',op:'LITEYCA',total:12,comp:0,quie:0,susp:1},
+    {dept:'CUNDINAMARCA',op:'COBRA',total:104,comp:21,quie:5,susp:7},
+    {dept:'CUNDINAMARCA',op:'OPEGIN',total:45,comp:9,quie:1,susp:3},
+    {dept:'HUILA',op:'COBRA',total:25,comp:4,quie:0,susp:0},
+    {dept:'LA GUAJIRA',op:'FRANCISCO COLLAVINNI',total:8,comp:1,quie:0,susp:0},
+    {dept:'MAGDALENA',op:'FRANCISCO COLLAVINNI',total:27,comp:2,quie:1,susp:1},
+    {dept:'META',op:'COBRA',total:50,comp:10,quie:1,susp:2},
+    {dept:'NARINO',op:'COBRA',total:5,comp:1,quie:0,susp:0},
+    {dept:'NORTE DE SANTANDER',op:'OPEGIN',total:18,comp:5,quie:0,susp:0},
+    {dept:'QUINDIO',op:'DOMINION',total:23,comp:4,quie:1,susp:0},
+    {dept:'RISARALDA',op:'DOMINION',total:49,comp:6,quie:1,susp:2},
+    {dept:'SANTANDER',op:'OPEGIN',total:36,comp:9,quie:0,susp:2},
+    {dept:'SANTANDER',op:'OPTECOM',total:84,comp:13,quie:3,susp:1},
+    {dept:'SUCRE',op:'LITEYCA',total:9,comp:0,quie:0,susp:0},
+    {dept:'TOLIMA',op:'INCOPSA',total:58,comp:4,quie:1,susp:2},
+    {dept:'VALLE DEL CAUCA',op:'OPTECOM',total:138,comp:28,quie:3,susp:3},
+  ],
+  '12pm':[
+    {dept:'ANTIOQUIA',op:'INMEL',total:172,comp:53,quie:12,susp:18},
+    {dept:'ARAUCA',op:'OPEGIN',total:3,comp:0,quie:1,susp:0},
+    {dept:'ATLANTICO',op:'INDEFINIDO',total:12,comp:2,quie:0,susp:1},
+    {dept:'ATLANTICO',op:'LITEYCA',total:109,comp:21,quie:3,susp:5},
+    {dept:'ATLANTICO',op:'OPTECOM',total:62,comp:18,quie:2,susp:0},
+    {dept:'BOGOTA D.C',op:'COBRA',total:131,comp:31,quie:6,susp:15},
+    {dept:'BOGOTA D.C',op:'COMFICA',total:269,comp:63,quie:13,susp:34},
+    {dept:'BOLIVAR',op:'LITEYCA',total:72,comp:13,quie:3,susp:4},
+    {dept:'BOYACA',op:'OPEGIN',total:15,comp:4,quie:0,susp:1},
+    {dept:'CALDAS',op:'DOMINION',total:22,comp:4,quie:0,susp:1},
+    {dept:'CAQUETA',op:'COBRA',total:2,comp:1,quie:0,susp:0},
+    {dept:'CASANARE',op:'OPEGIN',total:5,comp:2,quie:0,susp:0},
+    {dept:'CAUCA',op:'COBRA',total:7,comp:4,quie:0,susp:0},
+    {dept:'CESAR',op:'FRANCISCO COLLAVINNI',total:27,comp:6,quie:1,susp:0},
+    {dept:'CORDOBA',op:'LITEYCA',total:12,comp:0,quie:0,susp:1},
+    {dept:'CUNDINAMARCA',op:'COBRA',total:106,comp:28,quie:7,susp:8},
+    {dept:'CUNDINAMARCA',op:'OPEGIN',total:44,comp:12,quie:2,susp:4},
+    {dept:'HUILA',op:'COBRA',total:25,comp:5,quie:0,susp:1},
+    {dept:'LA GUAJIRA',op:'FRANCISCO COLLAVINNI',total:9,comp:2,quie:1,susp:0},
+    {dept:'MAGDALENA',op:'FRANCISCO COLLAVINNI',total:27,comp:4,quie:1,susp:1},
+    {dept:'META',op:'COBRA',total:51,comp:11,quie:3,susp:3},
+    {dept:'NARINO',op:'COBRA',total:5,comp:1,quie:0,susp:0},
+    {dept:'NORTE DE SANTANDER',op:'OPEGIN',total:19,comp:7,quie:0,susp:1},
+    {dept:'QUINDIO',op:'DOMINION',total:26,comp:6,quie:1,susp:1},
+    {dept:'RISARALDA',op:'DOMINION',total:50,comp:11,quie:2,susp:3},
+    {dept:'SANTANDER',op:'OPEGIN',total:39,comp:15,quie:0,susp:3},
+    {dept:'SANTANDER',op:'OPTECOM',total:86,comp:17,quie:4,susp:3},
+    {dept:'SUCRE',op:'LITEYCA',total:9,comp:1,quie:0,susp:0},
+    {dept:'TOLIMA',op:'INCOPSA',total:59,comp:7,quie:2,susp:4},
+    {dept:'VALLE DEL CAUCA',op:'OPTECOM',total:146,comp:38,quie:5,susp:5},
+  ],
+  '2pm':[
+    {dept:'ANTIOQUIA',op:'INMEL',total:176,comp:79,quie:23,susp:17},
+    {dept:'ARAUCA',op:'OPEGIN',total:2,comp:0,quie:0,susp:0},
+    {dept:'ATLANTICO',op:'INDEFINIDO',total:11,comp:2,quie:1,susp:1},
+    {dept:'ATLANTICO',op:'LITEYCA',total:104,comp:28,quie:3,susp:5},
+    {dept:'ATLANTICO',op:'OPTECOM',total:61,comp:24,quie:4,susp:0},
+    {dept:'BOGOTA D.C',op:'COBRA',total:131,comp:49,quie:9,susp:17},
+    {dept:'BOGOTA D.C',op:'COMFICA',total:283,comp:95,quie:20,susp:42},
+    {dept:'BOLIVAR',op:'LITEYCA',total:67,comp:22,quie:5,susp:5},
+    {dept:'BOYACA',op:'OPEGIN',total:14,comp:4,quie:1,susp:2},
+    {dept:'CALDAS',op:'DOMINION',total:23,comp:7,quie:1,susp:2},
+    {dept:'CAQUETA',op:'COBRA',total:2,comp:2,quie:0,susp:0},
+    {dept:'CASANARE',op:'OPEGIN',total:4,comp:2,quie:0,susp:0},
+    {dept:'CAUCA',op:'COBRA',total:6,comp:4,quie:0,susp:0},
+    {dept:'CESAR',op:'FRANCISCO COLLAVINNI',total:25,comp:8,quie:1,susp:1},
+    {dept:'CORDOBA',op:'LITEYCA',total:12,comp:1,quie:0,susp:1},
+    {dept:'CUNDINAMARCA',op:'COBRA',total:109,comp:43,quie:14,susp:10},
+    {dept:'CUNDINAMARCA',op:'OPEGIN',total:45,comp:18,quie:3,susp:6},
+    {dept:'HUILA',op:'COBRA',total:23,comp:11,quie:1,susp:1},
+    {dept:'LA GUAJIRA',op:'FRANCISCO COLLAVINNI',total:9,comp:4,quie:1,susp:0},
+    {dept:'MAGDALENA',op:'FRANCISCO COLLAVINNI',total:26,comp:4,quie:2,susp:3},
+    {dept:'META',op:'COBRA',total:51,comp:15,quie:5,susp:5},
+    {dept:'NARINO',op:'COBRA',total:5,comp:1,quie:1,susp:0},
+    {dept:'NORTE DE SANTANDER',op:'OPEGIN',total:19,comp:10,quie:1,susp:2},
+    {dept:'QUINDIO',op:'DOMINION',total:26,comp:8,quie:2,susp:2},
+    {dept:'RISARALDA',op:'DOMINION',total:50,comp:19,quie:5,susp:5},
+    {dept:'SANTANDER',op:'OPEGIN',total:36,comp:19,quie:1,susp:5},
+    {dept:'SANTANDER',op:'OPTECOM',total:79,comp:26,quie:9,susp:5},
+    {dept:'SUCRE',op:'LITEYCA',total:8,comp:2,quie:0,susp:1},
+    {dept:'TOLIMA',op:'INCOPSA',total:55,comp:12,quie:4,susp:7},
+    {dept:'VALLE DEL CAUCA',op:'OPTECOM',total:143,comp:58,quie:11,susp:10},
+  ],
+  '3pm':[
+    {dept:'ANTIOQUIA',op:'INMEL',total:181,comp:98,quie:24,susp:22},
+    {dept:'ARAUCA',op:'OPEGIN',total:3,comp:0,quie:1,susp:0},
+    {dept:'ATLANTICO',op:'INDEFINIDO',total:11,comp:2,quie:1,susp:3},
+    {dept:'ATLANTICO',op:'LITEYCA',total:107,comp:33,quie:5,susp:6},
+    {dept:'ATLANTICO',op:'OPTECOM',total:61,comp:26,quie:5,susp:1},
+    {dept:'BOGOTA D.C',op:'COBRA',total:128,comp:55,quie:10,susp:20},
+    {dept:'BOGOTA D.C',op:'COMFICA',total:289,comp:109,quie:22,susp:47},
+    {dept:'BOLIVAR',op:'LITEYCA',total:77,comp:23,quie:7,susp:9},
+    {dept:'BOYACA',op:'OPEGIN',total:14,comp:4,quie:2,susp:3},
+    {dept:'CALDAS',op:'DOMINION',total:23,comp:9,quie:1,susp:3},
+    {dept:'CAQUETA',op:'COBRA',total:2,comp:2,quie:0,susp:0},
+    {dept:'CASANARE',op:'OPEGIN',total:6,comp:2,quie:0,susp:1},
+    {dept:'CAUCA',op:'COBRA',total:8,comp:4,quie:0,susp:2},
+    {dept:'CESAR',op:'FRANCISCO COLLAVINNI',total:29,comp:9,quie:1,susp:2},
+    {dept:'CORDOBA',op:'LITEYCA',total:13,comp:1,quie:0,susp:2},
+    {dept:'CUNDINAMARCA',op:'COBRA',total:113,comp:46,quie:17,susp:11},
+    {dept:'CUNDINAMARCA',op:'OPEGIN',total:46,comp:20,quie:4,susp:7},
+    {dept:'HUILA',op:'COBRA',total:26,comp:12,quie:1,susp:1},
+    {dept:'LA GUAJIRA',op:'FRANCISCO COLLAVINNI',total:9,comp:4,quie:2,susp:0},
+    {dept:'MAGDALENA',op:'FRANCISCO COLLAVINNI',total:27,comp:4,quie:3,susp:5},
+    {dept:'META',op:'COBRA',total:50,comp:19,quie:7,susp:6},
+    {dept:'NARINO',op:'COBRA',total:5,comp:1,quie:1,susp:0},
+    {dept:'NORTE DE SANTANDER',op:'OPEGIN',total:23,comp:10,quie:2,susp:3},
+    {dept:'QUINDIO',op:'DOMINION',total:29,comp:9,quie:3,susp:4},
+    {dept:'RISARALDA',op:'DOMINION',total:51,comp:21,quie:6,susp:8},
+    {dept:'SANTANDER',op:'OPEGIN',total:40,comp:19,quie:2,susp:7},
+    {dept:'SANTANDER',op:'OPTECOM',total:86,comp:28,quie:12,susp:8},
+    {dept:'SUCRE',op:'LITEYCA',total:9,comp:3,quie:0,susp:1},
+    {dept:'TOLIMA',op:'INCOPSA',total:56,comp:13,quie:5,susp:10},
+    {dept:'VALLE DEL CAUCA',op:'OPTECOM',total:145,comp:63,quie:13,susp:13},
+  ],
+  '4pm':[
+    {dept:'ANTIOQUIA',op:'INMEL',total:187,comp:104,quie:24,susp:31},
+    {dept:'ARAUCA',op:'OPEGIN',total:3,comp:0,quie:1,susp:0},
+    {dept:'ATLANTICO',op:'INDEFINIDO',total:12,comp:3,quie:1,susp:3},
+    {dept:'ATLANTICO',op:'LITEYCA',total:107,comp:37,quie:7,susp:8},
+    {dept:'ATLANTICO',op:'OPTECOM',total:62,comp:30,quie:6,susp:1},
+    {dept:'BOGOTA D.C',op:'COBRA',total:132,comp:65,quie:11,susp:22},
+    {dept:'BOGOTA D.C',op:'COMFICA',total:301,comp:114,quie:26,susp:55},
+    {dept:'BOLIVAR',op:'LITEYCA',total:77,comp:24,quie:8,susp:10},
+    {dept:'BOYACA',op:'OPEGIN',total:15,comp:5,quie:2,susp:4},
+    {dept:'CALDAS',op:'DOMINION',total:22,comp:10,quie:2,susp:3},
+    {dept:'CAQUETA',op:'COBRA',total:2,comp:2,quie:0,susp:0},
+    {dept:'CASANARE',op:'OPEGIN',total:7,comp:2,quie:0,susp:1},
+    {dept:'CAUCA',op:'COBRA',total:8,comp:5,quie:0,susp:2},
+    {dept:'CESAR',op:'FRANCISCO COLLAVINNI',total:30,comp:14,quie:1,susp:2},
+    {dept:'CORDOBA',op:'LITEYCA',total:14,comp:1,quie:0,susp:2},
+    {dept:'CUNDINAMARCA',op:'COBRA',total:113,comp:55,quie:18,susp:12},
+    {dept:'CUNDINAMARCA',op:'OPEGIN',total:48,comp:23,quie:4,susp:9},
+    {dept:'HUILA',op:'COBRA',total:26,comp:14,quie:1,susp:1},
+    {dept:'LA GUAJIRA',op:'FRANCISCO COLLAVINNI',total:9,comp:4,quie:2,susp:1},
+    {dept:'MAGDALENA',op:'FRANCISCO COLLAVINNI',total:27,comp:5,quie:4,susp:5},
+    {dept:'META',op:'COBRA',total:52,comp:21,quie:9,susp:7},
+    {dept:'NARINO',op:'COBRA',total:5,comp:1,quie:1,susp:0},
+    {dept:'NORTE DE SANTANDER',op:'OPEGIN',total:27,comp:11,quie:2,susp:4},
+    {dept:'QUINDIO',op:'DOMINION',total:28,comp:11,quie:3,susp:4},
+    {dept:'RISARALDA',op:'DOMINION',total:49,comp:25,quie:6,susp:10},
+    {dept:'SANTANDER',op:'OPEGIN',total:41,comp:24,quie:2,susp:8},
+    {dept:'SANTANDER',op:'OPTECOM',total:92,comp:35,quie:15,susp:10},
+    {dept:'SUCRE',op:'LITEYCA',total:9,comp:4,quie:0,susp:2},
+    {dept:'TOLIMA',op:'INCOPSA',total:59,comp:20,quie:6,susp:14},
+    {dept:'VALLE DEL CAUCA',op:'OPTECOM',total:151,comp:67,quie:16,susp:17},
+  ],
+  '5pm':[
+    {dept:'ANTIOQUIA',op:'INMEL',total:188,comp:110,quie:24,susp:34},
+    {dept:'ARAUCA',op:'OPEGIN',total:3,comp:0,quie:1,susp:0},
+    {dept:'ATLANTICO',op:'INDEFINIDO',total:12,comp:5,quie:2,susp:3},
+    {dept:'ATLANTICO',op:'LITEYCA',total:108,comp:48,quie:8,susp:9},
+    {dept:'ATLANTICO',op:'OPTECOM',total:62,comp:38,quie:7,susp:2},
+    {dept:'BOGOTA D.C',op:'COBRA',total:130,comp:70,quie:12,susp:24},
+    {dept:'BOGOTA D.C',op:'COMFICA',total:306,comp:138,quie:32,susp:57},
+    {dept:'BOLIVAR',op:'LITEYCA',total:77,comp:33,quie:9,susp:10},
+    {dept:'BOYACA',op:'OPEGIN',total:14,comp:5,quie:2,susp:5},
+    {dept:'CALDAS',op:'DOMINION',total:23,comp:11,quie:2,susp:4},
+    {dept:'CAQUETA',op:'COBRA',total:2,comp:2,quie:0,susp:0},
+    {dept:'CASANARE',op:'OPEGIN',total:7,comp:5,quie:0,susp:1},
+    {dept:'CAUCA',op:'COBRA',total:8,comp:5,quie:0,susp:2},
+    {dept:'CESAR',op:'FRANCISCO COLLAVINNI',total:32,comp:16,quie:1,susp:2},
+    {dept:'CORDOBA',op:'LITEYCA',total:16,comp:1,quie:0,susp:3},
+    {dept:'CUNDINAMARCA',op:'COBRA',total:116,comp:66,quie:20,susp:12},
+    {dept:'CUNDINAMARCA',op:'OPEGIN',total:49,comp:27,quie:5,susp:10},
+    {dept:'HUILA',op:'COBRA',total:28,comp:15,quie:1,susp:2},
+    {dept:'LA GUAJIRA',op:'FRANCISCO COLLAVINNI',total:10,comp:4,quie:3,susp:1},
+    {dept:'MAGDALENA',op:'FRANCISCO COLLAVINNI',total:27,comp:8,quie:4,susp:6},
+    {dept:'META',op:'COBRA',total:53,comp:23,quie:11,susp:7},
+    {dept:'NARINO',op:'COBRA',total:5,comp:1,quie:1,susp:0},
+    {dept:'NORTE DE SANTANDER',op:'OPEGIN',total:29,comp:16,quie:3,susp:4},
+    {dept:'QUINDIO',op:'DOMINION',total:29,comp:15,quie:4,susp:5},
+    {dept:'RISARALDA',op:'DOMINION',total:52,comp:27,quie:7,susp:11},
+    {dept:'SANTANDER',op:'OPEGIN',total:46,comp:31,quie:3,susp:8},
+    {dept:'SANTANDER',op:'OPTECOM',total:99,comp:41,quie:18,susp:12},
+    {dept:'SUCRE',op:'LITEYCA',total:9,comp:4,quie:0,susp:2},
+    {dept:'TOLIMA',op:'INCOPSA',total:59,comp:27,quie:6,susp:16},
+    {dept:'VALLE DEL CAUCA',op:'OPTECOM',total:151,comp:79,quie:18,susp:18},
+  ],
+  '6pm':[
+    {dept:'ANTIOQUIA',op:'INMEL',total:189,comp:111,quie:24,susp:35},
+    {dept:'ARAUCA',op:'OPEGIN',total:3,comp:1,quie:1,susp:0},
+    {dept:'ATLANTICO',op:'INDEFINIDO',total:12,comp:6,quie:2,susp:3},
+    {dept:'ATLANTICO',op:'LITEYCA',total:107,comp:53,quie:8,susp:11},
+    {dept:'ATLANTICO',op:'OPTECOM',total:62,comp:40,quie:7,susp:2},
+    {dept:'BOGOTA D.C',op:'COBRA',total:132,comp:75,quie:12,susp:25},
+    {dept:'BOGOTA D.C',op:'COMFICA',total:306,comp:151,quie:37,susp:59},
+    {dept:'BOLIVAR',op:'LITEYCA',total:77,comp:37,quie:10,susp:10},
+    {dept:'BOYACA',op:'OPEGIN',total:14,comp:5,quie:2,susp:5},
+    {dept:'CALDAS',op:'DOMINION',total:23,comp:14,quie:2,susp:4},
+    {dept:'CAQUETA',op:'COBRA',total:2,comp:2,quie:0,susp:0},
+    {dept:'CASANARE',op:'OPEGIN',total:7,comp:5,quie:0,susp:1},
+    {dept:'CAUCA',op:'COBRA',total:8,comp:5,quie:0,susp:2},
+    {dept:'CESAR',op:'FRANCISCO COLLAVINNI',total:32,comp:21,quie:2,susp:2},
+    {dept:'CORDOBA',op:'LITEYCA',total:16,comp:2,quie:1,susp:3},
+    {dept:'CUNDINAMARCA',op:'COBRA',total:117,comp:69,quie:21,susp:13},
+    {dept:'CUNDINAMARCA',op:'OPEGIN',total:49,comp:28,quie:5,susp:11},
+    {dept:'HUILA',op:'COBRA',total:28,comp:19,quie:1,susp:2},
+    {dept:'LA GUAJIRA',op:'FRANCISCO COLLAVINNI',total:10,comp:5,quie:3,susp:1},
+    {dept:'MAGDALENA',op:'FRANCISCO COLLAVINNI',total:27,comp:9,quie:5,susp:6},
+    {dept:'META',op:'COBRA',total:53,comp:26,quie:12,susp:7},
+    {dept:'NARINO',op:'COBRA',total:5,comp:1,quie:1,susp:0},
+    {dept:'NORTE DE SANTANDER',op:'OPEGIN',total:29,comp:18,quie:3,susp:4},
+    {dept:'QUINDIO',op:'DOMINION',total:29,comp:15,quie:4,susp:5},
+    {dept:'RISARALDA',op:'DOMINION',total:52,comp:27,quie:7,susp:12},
+    {dept:'SANTANDER',op:'OPEGIN',total:46,comp:32,quie:3,susp:8},
+    {dept:'SANTANDER',op:'OPTECOM',total:99,comp:53,quie:20,susp:12},
+    {dept:'SUCRE',op:'LITEYCA',total:9,comp:5,quie:0,susp:2},
+    {dept:'TOLIMA',op:'INCOPSA',total:59,comp:29,quie:6,susp:16},
+    {dept:'VALLE DEL CAUCA',op:'OPTECOM',total:151,comp:87,quie:18,susp:20},
+  ],
+  'Cierre':[
+    {dept:'ANTIOQUIA',op:'INMEL',total:189,comp:112,quie:32,susp:31},
+    {dept:'ARAUCA',op:'OPEGIN',total:3,comp:2,quie:1,susp:0},
+    {dept:'ATLANTICO',op:'INDEFINIDO',total:12,comp:6,quie:2,susp:3},
+    {dept:'ATLANTICO',op:'LITEYCA',total:107,comp:56,quie:13,susp:14},
+    {dept:'ATLANTICO',op:'OPTECOM',total:62,comp:41,quie:9,susp:3},
+    {dept:'BOGOTA D.C',op:'COBRA',total:133,comp:78,quie:15,susp:27},
+    {dept:'BOGOTA D.C',op:'COMFICA',total:306,comp:157,quie:42,susp:62},
+    {dept:'BOLIVAR',op:'LITEYCA',total:77,comp:39,quie:11,susp:10},
+    {dept:'BOYACA',op:'OPEGIN',total:14,comp:5,quie:4,susp:5},
+    {dept:'CALDAS',op:'DOMINION',total:23,comp:16,quie:2,susp:4},
+    {dept:'CAQUETA',op:'COBRA',total:2,comp:2,quie:0,susp:0},
+    {dept:'CASANARE',op:'OPEGIN',total:7,comp:5,quie:0,susp:1},
+    {dept:'CAUCA',op:'COBRA',total:8,comp:5,quie:0,susp:2},
+    {dept:'CESAR',op:'FRANCISCO COLLAVINNI',total:32,comp:21,quie:2,susp:2},
+    {dept:'CORDOBA',op:'LITEYCA',total:16,comp:4,quie:1,susp:3},
+    {dept:'CUNDINAMARCA',op:'COBRA',total:117,comp:73,quie:23,susp:13},
+    {dept:'CUNDINAMARCA',op:'OPEGIN',total:49,comp:28,quie:5,susp:11},
+    {dept:'HUILA',op:'COBRA',total:28,comp:19,quie:1,susp:2},
+    {dept:'LA GUAJIRA',op:'FRANCISCO COLLAVINNI',total:10,comp:6,quie:3,susp:1},
+    {dept:'MAGDALENA',op:'FRANCISCO COLLAVINNI',total:27,comp:9,quie:5,susp:6},
+    {dept:'META',op:'COBRA',total:53,comp:27,quie:13,susp:8},
+    {dept:'NARINO',op:'COBRA',total:5,comp:2,quie:1,susp:0},
+    {dept:'NORTE DE SANTANDER',op:'OPEGIN',total:29,comp:19,quie:3,susp:4},
+    {dept:'QUINDIO',op:'DOMINION',total:29,comp:17,quie:5,susp:5},
+    {dept:'RISARALDA',op:'DOMINION',total:52,comp:29,quie:7,susp:12},
+    {dept:'SANTANDER',op:'OPEGIN',total:46,comp:32,quie:3,susp:8},
+    {dept:'SANTANDER',op:'OPTECOM',total:99,comp:53,quie:21,susp:12},
+    {dept:'SUCRE',op:'LITEYCA',total:9,comp:6,quie:0,susp:2},
+    {dept:'TOLIMA',op:'INCOPSA',total:59,comp:30,quie:7,susp:16},
+    {dept:'VALLE DEL CAUCA',op:'OPTECOM',total:151,comp:89,quie:20,susp:20},
+  ]
+};
+
+const CORTES = ['9am','10am','11am','12pm','2pm','3pm','4pm','5pm','6pm','Cierre'];
+const CORTE_LABELS = ['9am','10am','11am','12pm','2pm','3pm','4pm','5pm','6pm','Cierre\n10pm'];
+
+function getAltas(dept, op) {
+  const k1 = `${dept}-${op}`;
+  if(ALTAS[k1]) return ALTAS[k1];
+  if(ALTAS[dept]) return ALTAS[dept];
+  return null;
+}
+
+function getPct(comp, dept, op) {
+  const a = getAltas(dept, op);
+  if(!a || a===0) return 0;
+  return Math.round(comp/a*100);
+}
+
+function getColor(pct) {
+  if(pct===0) return '#1e3a2f';
+  if(pct<70) return '#7f1d1d';
+  if(pct<100) return '#92400e';
+  if(pct<150) return '#14532d';
+  return '#15803d';
+}
+function getTextColor(pct) {
+  if(pct===0) return '#22c55e';
+  if(pct<70) return '#f43f5e';
+  if(pct<100) return '#f59e0b';
+  if(pct<150) return '#22c55e';
+  return '#4ade80';
+}
+
+let currentCorte = 'Cierre';
+let sortKey = 'pcumpl'; let sortDir = -1;
+let selectedDept = null;
+let evoChart = null;
+
+function getDeptKey(dept, op) { return `${dept}|${op}`; }
+
+function getCorteData(corte) {
+  return RAW[corte].map(r => ({
+    ...r,
+    altas: getAltas(r.dept, r.op),
+    pcumpl: getPct(r.comp, r.dept, r.op),
+    key: getDeptKey(r.dept, r.op),
+    fullDept: r.dept + (r.dept==='ATLANTICO'||r.dept==='BOGOTA D.C'||r.dept==='CUNDINAMARCA'||r.dept==='SANTANDER'?'':'')+' - '+r.op
+  }));
+}
+
+// Aggregate by geo-department (for map)
+function getGeoData(corte) {
+  const data = getCorteData(corte);
+  const geo = {};
+  data.forEach(r => {
+    const d = r.dept;
+    if(!geo[d]) geo[d] = {dept:d,total:0,comp:0,susp:0,altasTotal:0};
+    geo[d].total += r.total;
+    geo[d].comp += r.comp;
+    geo[d].susp += r.susp;
+    if(r.altas) geo[d].altasTotal += r.altas;
+  });
+  Object.keys(geo).forEach(d => {
+    const g = geo[d];
+    g.pcumpl = g.altasTotal>0 ? Math.round(g.comp/g.altasTotal*100) : 0;
+  });
+  return geo;
+}
+
+// ===== RENDER KPIs =====
+function renderKPIs() {
+  const data = getCorteData(currentCorte);
+  const total = data.reduce((s,r)=>s+r.total,0);
+  const comp = data.reduce((s,r)=>s+r.comp,0);
+  const susp = data.reduce((s,r)=>s+r.susp,0);
+  const quie = data.reduce((s,r)=>s+r.quie,0);
+  const psusp = total>0?Math.round(susp/total*100):0;
+  const altasTotal = data.reduce((s,r)=>s+(r.altas||0),0);
+  const pcumpl = altasTotal>0?Math.round(comp/altasTotal*100):0;
+
+  document.getElementById('kpiRow').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Total Casos</div><div class="kpi-val">${total.toLocaleString()}</div><div class="kpi-sub">30 zonas</div></div>
+    <div class="kpi"><div class="kpi-label">Completados</div><div class="kpi-val" style="color:#22c55e">${comp.toLocaleString()}</div><div class="kpi-sub">${total>0?Math.round(comp/total*100):0}% del total</div></div>
+    <div class="kpi"><div class="kpi-label">Suspendidos</div><div class="kpi-val" style="color:#f43f5e">${susp.toLocaleString()}</div><div class="kpi-sub">${psusp}% % susp.</div></div>
+    <div class="kpi"><div class="kpi-label">Quiebres</div><div class="kpi-val" style="color:#f59e0b">${quie.toLocaleString()}</div><div class="kpi-sub">en gestión</div></div>
+    <div class="kpi"><div class="kpi-label">Altas Mínimas</div><div class="kpi-val">${altasTotal.toLocaleString()}</div><div class="kpi-sub">meta del día</div></div>
+    <div class="kpi"><div class="kpi-label">% Cumplimiento</div><div class="kpi-val" style="color:${getTextColor(pcumpl)}">${pcumpl}%</div><div class="kpi-sub">vs meta</div></div>
+  `;
+}
+
+// ===== RENDER TABLE =====
+function renderTable() {
+  let data = getCorteData(currentCorte);
+  const q = document.getElementById('search').value.toLowerCase();
+  if(q) data = data.filter(r => r.fullDept.toLowerCase().includes(q) || r.op.toLowerCase().includes(q));
+  data.sort((a,b) => {
+    const va = sortKey==='dept'?a.dept:sortKey==='op'?a.op:a[sortKey];
+    const vb = sortKey==='dept'?b.dept:sortKey==='op'?b.op:b[sortKey];
+    return sortDir*(va>vb?1:va<vb?-1:0);
+  });
+  document.getElementById('tbody').innerHTML = data.map(r => {
+    const c = getTextColor(r.pcumpl);
+    const bw = Math.min(r.pcumpl/2,100);
+    const bc = r.pcumpl>=100?'#22c55e':r.pcumpl>=70?'#f59e0b':'#f43f5e';
+    const sel = selectedDept===r.key?'selected':'';
+    return `<tr class="${sel}" onclick="selectDept('${r.key}','${r.dept}','${r.op}')">
+      <td style="font-weight:500">${r.dept}</td>
+      <td><span class="tag" style="background:rgba(0,212,255,.1);color:var(--accent)">${r.op}</span></td>
+      <td style="text-align:right;font-family:'DM Mono',monospace">${r.total}</td>
+      <td style="text-align:right;font-family:'DM Mono',monospace">${r.comp}</td>
+      <td style="text-align:right;font-family:'DM Mono',monospace;color:#f43f5e">${r.susp}</td>
+      <td style="text-align:right;font-family:'DM Mono',monospace;color:${c};font-weight:600">${r.pcumpl}%</td>
+      <td><div class="pbar"><div class="pfill" style="width:${bw}%;background:${bc}"></div></div></td>
+    </tr>`;
+  }).join('');
+}
+
+function sort(k) {
+  if(sortKey===k) sortDir*=-1; else {sortKey=k;sortDir=-1;}
+  renderTable();
+}
+
+// ===== EVOLUTION CHART =====
+function renderEvo(dept, op) {
+  const label = dept && op ? `${dept} – ${op}` : 'Total (todos)';
+  document.getElementById('selDept').textContent = label;
+
+  const labels = CORTES.map((c,i) => CORTE_LABELS[i]||c);
+  let compData, pctData;
+
+  if(dept) {
+    compData = CORTES.map(c => {
+      const row = RAW[c].find(r=>r.dept===dept && r.op===op);
+      return row?row.comp:0;
+    });
+    const altas = getAltas(dept,op)||1;
+    pctData = compData.map(v=>Math.round(v/altas*100));
+  } else {
+    compData = CORTES.map(c => RAW[c].reduce((s,r)=>s+r.comp,0));
+    const totAltas = getCorteData('Cierre').reduce((s,r)=>s+(r.altas||0),0)||1;
+    pctData = compData.map(v=>Math.round(v/totAltas*100));
+  }
+
+  if(evoChart) evoChart.destroy();
+  evoChart = new Chart(document.getElementById('evoChart'), {
+    type:'line',
+    data:{
+      labels: CORTES,
+      datasets:[
+        {label:'Completados',data:compData,borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,.1)',tension:.4,pointRadius:4,pointBackgroundColor:'#00d4ff',fill:true,yAxisID:'y'},
+        {label:'% Cumpl',data:pctData,borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,.08)',tension:.4,pointRadius:4,pointBackgroundColor:'#22c55e',fill:false,yAxisID:'y1',borderDash:[4,3]},
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{labels:{color:'#94a3b8',font:{family:'DM Sans',size:11}}},tooltip:{backgroundColor:'rgba(10,14,26,.95)',borderColor:'#00d4ff',borderWidth:1}},
+      scales:{
+        x:{ticks:{color:'#64748b',font:{size:10}},grid:{color:'#1e3050'}},
+        y:{position:'left',ticks:{color:'#64748b',font:{size:10}},grid:{color:'#1e3050'},title:{display:true,text:'Completados',color:'#64748b',font:{size:10}}},
+        y1:{position:'right',ticks:{color:'#64748b',font:{size:10},callback:v=>v+'%'},grid:{drawOnChartArea:false},title:{display:true,text:'% Cumpl',color:'#64748b',font:{size:10}}}
+      }
+    }
+  });
+}
+
+function selectDept(key, dept, op) {
+  selectedDept = selectedDept===key?null:key;
+  if(selectedDept) renderEvo(dept,op);
+  else renderEvo(null,null);
+  renderTable();
+  updateMap();
+}
+
+// ===== CORTE SWITCH =====
+function setCo(c) {
+  currentCorte = c;
+  document.querySelectorAll('.corte-btn').forEach(b=>b.classList.toggle('active', b.textContent.startsWith(c)||b.textContent===c));
+  renderKPIs();
+  renderTable();
+  updateMap();
+  if(selectedDept) {
+    const [d,o] = selectedDept.split('|');
+    renderEvo(d,o);
+  } else renderEvo(null,null);
+}
+
+// ===== COLOMBIA SVG MAP =====
+// Simplified paths for Colombia's departments
+const DEPT_PATHS = {
+  'ANTIOQUIA': 'M120,145 L155,135 L175,145 L185,165 L175,190 L155,195 L130,185 L115,170 Z',
+  'ATLANTICO': 'M138,80 L155,75 L160,88 L148,95 L135,90 Z',
+  'BOLIVAR': 'M118,90 L138,80 L148,95 L145,120 L130,130 L112,125 L105,110 Z',
+  'CESAR': 'M158,88 L178,82 L190,98 L182,118 L165,120 L155,105 L160,90 Z',
+  'LA GUAJIRA': 'M158,60 L185,55 L195,72 L178,82 L158,88 Z',
+  'MAGDALENA': 'M138,80 L158,88 L155,105 L145,120 L130,130 L118,125 L118,105 L128,95 Z',
+  'SUCRE': 'M105,110 L118,105 L118,125 L112,135 L100,130 L98,118 Z',
+  'CORDOBA': 'M98,118 L112,135 L112,148 L98,152 L88,140 L88,128 Z',
+  'NORTE DE SANTANDER': 'M182,118 L208,112 L215,130 L200,148 L182,145 L168,132 L165,120 Z',
+  'SANTANDER': 'M155,130 L182,125 L182,145 L165,160 L150,155 L143,142 Z',
+  'BOYACA': 'M168,155 L200,148 L205,170 L195,188 L175,190 L165,178 Z',
+  'CUNDINAMARCA': 'M150,155 L168,155 L175,172 L170,192 L155,195 L140,188 L138,170 Z',
+  'ARAUCA': 'M200,128 L235,122 L240,145 L225,158 L205,155 L200,148 Z',
+  'CASANARE': 'M200,148 L225,158 L228,182 L212,195 L200,190 L195,175 Z',
+  'META': 'M175,192 L212,195 L215,228 L195,245 L172,240 L165,218 Z',
+  'VICHADA': 'M225,155 L265,148 L272,188 L255,205 L228,200 L225,182 Z',
+  'GUAINIA': 'M255,205 L285,195 L292,232 L272,248 L250,242 L248,225 Z',
+  'GUAVIARE': 'M215,228 L248,225 L250,250 L232,265 L210,262 L205,245 Z',
+  'VAUPÉS': 'M250,250 L278,248 L282,278 L260,285 L245,278 L242,262 Z',
+  'AMAZONAS': 'M242,280 L272,275 L270,318 L250,325 L230,315 L228,295 Z',
+  'CAQUETA': 'M200,245 L232,248 L235,275 L215,285 L195,280 L190,262 Z',
+  'PUTUMAYO': 'M188,280 L215,278 L218,305 L200,315 L182,308 L178,292 Z',
+  'NARIÑO': 'M132,295 L162,290 L165,315 L148,325 L130,320 L125,308 Z',
+  'CAUCA': 'M145,265 L172,260 L175,285 L162,295 L140,292 L135,278 Z',
+  'VALLE DEL CAUCA': 'M112,232 L142,228 L148,252 L138,265 L115,262 L108,248 Z',
+  'RISARALDA': 'M118,208 L140,205 L142,225 L128,232 L115,228 L112,218 Z',
+  'QUINDIO': 'M138,222 L152,220 L154,232 L142,238 L132,235 L130,225 Z',
+  'CALDAS': 'M138,188 L162,185 L165,205 L148,212 L130,208 L128,198 Z',
+  'CHOCO': 'M88,152 L112,148 L115,175 L105,195 L88,190 L80,172 Z',
+  'TOLIMA': 'M148,218 L172,215 L175,240 L162,252 L145,248 L140,232 Z',
+  'HUILA': 'M165,248 L192,245 L195,272 L178,282 L158,278 L155,262 Z',
+};
+
+const DEPT_LABELS = {
+  'ANTIOQUIA':{x:150,y:168},'ATLANTICO':{x:148,y:87},'BOLIVAR':{x:127,y:110},
+  'CESAR':{x:172,y:102},'LA GUAJIRA':{x:175,y:68},'MAGDALENA':{x:138,y:105},
+  'SUCRE':{x:108,y:122},'CORDOBA':{x:100,y:135},'NORTE DE SANTANDER':{x:195,y:132},
+  'SANTANDER':{x:165,y:142},'BOYACA':{x:185,y:170},'CUNDINAMARCA':{x:155,y:175},
+  'ARAUCA':{x:218,y:140},'CASANARE':{x:210,y:172},'META':{x:192,y:218},
+  'CAQUETA':{x:212,y:265},'PUTUMAYO':{x:198,y:296},'NARIÑO':{x:144,y:308},
+  'CAUCA':{x:156,y:278},'VALLE DEL CAUCA':{x:126,y:248},'RISARALDA':{x:128,y:218},
+  'QUINDIO':{x:143,y:229},'CALDAS':{x:148,y:198},'TOLIMA':{x:158,y:233},
+  'HUILA':{x:175,y:262},'CHOCO':{x:96,y:172},'VICHADA':{x:248,y:178},
+  'META':{x:192,y:218},'GUAINIA':{x:268,y:222},'GUAVIARE':{x:228,y:248},
+  'VAUPÉS':{x:262,y:265},'AMAZONAS':{x:250,y:298},
+};
+
+function buildMap() {
+  const svg = document.getElementById('colombiaMap');
+  let html = '';
+  Object.keys(DEPT_PATHS).forEach(dept => {
+    const path = DEPT_PATHS[dept];
+    const lbl = DEPT_LABELS[dept];
+    html += `<path id="map-${dept.replace(/ /g,'_')}" d="${path}" fill="#1e3a2f" data-dept="${dept}" 
+      onmouseenter="showTip(event,'${dept}')" onmousemove="moveTip(event)" onmouseleave="hideTip()"
+      onclick="clickMapDept('${dept}')"/>`;
+    if(lbl) {
+      const name = dept.length>8?dept.substring(0,8)+'…':dept;
+      html += `<text x="${lbl.x}" y="${lbl.y}" text-anchor="middle" font-size="5" fill="rgba(255,255,255,.6)" pointer-events="none" font-family="DM Sans">${name}</text>`;
+    }
+  });
+  svg.innerHTML = html;
+}
+
+function updateMap() {
+  const geo = getGeoData(currentCorte);
+  Object.keys(DEPT_PATHS).forEach(dept => {
+    const el = document.getElementById('map-'+dept.replace(/ /g,'_'));
+    if(!el) return;
+    const g = geo[dept];
+    const pct = g?g.pcumpl:0;
+    el.style.fill = getColor(pct);
+    el.setAttribute('data-pct', pct);
+  });
+}
+
+function clickMapDept(dept) {
+  // find first match in current corte
+  const data = getCorteData(currentCorte);
+  const row = data.find(r=>r.dept===dept);
+  if(row) {
+    selectDept(row.key, row.dept, row.op);
+  }
+}
+
+function showTip(e, dept) {
+  const geo = getGeoData(currentCorte);
+  const g = geo[dept];
+  document.getElementById('tt-name').textContent = dept;
+  document.getElementById('tt-total').textContent = g?g.total:'–';
+  document.getElementById('tt-comp').textContent = g?g.comp:'–';
+  document.getElementById('tt-susp').textContent = g?g.susp:'–';
+  const pct = g?g.pcumpl:0;
+  document.getElementById('tt-pct').textContent = pct+'%';
+  document.getElementById('tt-pct').style.color = getTextColor(pct);
+  const tt = document.getElementById('tooltip');
+  tt.style.display = 'block';
+  moveTip(e);
+}
+function moveTip(e) {
+  const tt = document.getElementById('tooltip');
+  tt.style.left = (e.clientX+12)+'px';
+  tt.style.top = (e.clientY-10)+'px';
+}
+function hideTip() { document.getElementById('tooltip').style.display='none'; }
+
+// ===== INIT =====
+buildMap();
+setCo('Cierre');
+renderEvo(null,null);
+</script>
+</body>
+</html>
